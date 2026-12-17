@@ -56,7 +56,7 @@ def main():
     if len(data) < 4096:
         a = list(map(int, data.split()))
     else:
-        body = data.decode().translate({32: 44, 10: 44})
+        body = data.decode().translate({32: 44, 10: 44, 9: 44, 13: 44})
         if body[-1] == ",":
             body = body[:-1]
         a = make_scanner(_Scan())("[" + body + "]", 0)[0]
@@ -68,7 +68,9 @@ def main():
     p = 1
     for _ in range(a[0]):
         n, m, s = a[p], a[p + 1], a[p + 2]
-        hubs = a[p + 3:p + 3 + s]
+        # Dedupe hubs: a repeated hub would settle twice and inflate
+        # the reachable count in both the bucket and heap paths.
+        hubs = list(dict.fromkeys(a[p + 3:p + 3 + s]))
         p += 3 + s
         e = p + 3 * m
         adj = [[] for _ in range(n)]
@@ -89,7 +91,7 @@ def main():
             for h in hubs:
                 dist[h] = 0
                 buckets[0].append(h)
-            queued = s
+            queued = len(hubs)
             cur = 0
             empty = 0
             heap = None
